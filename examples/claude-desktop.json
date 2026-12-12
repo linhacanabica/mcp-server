@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "linha-canabica": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:linhacanabica/mcp-server"
+      ]
+    }
+  }
+}

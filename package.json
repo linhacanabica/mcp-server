@@ -1,0 +1,35 @@
+{
+  "name": "@linhacanabica/mcp-server",
+  "version": "1.0.0",
+  "description": "stdio bridge and client configs for the public Linha Canabica MCP server (Streamable HTTP, read-only).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "linhacanabica-mcp": "bin/mcp-bridge.mjs"
+  },
+  "files": [
+    "bin",
+    "examples",
+    "server.json",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linhacanabica/mcp-server.git"
+  },
+  "homepage": "https://linhacanabica.com/mcp-cannabis-seu-corre-com-ia/",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cannabis",
+    "medical-cannabis",
+    "brasil",
+    "ai-agents"
+  ],
+  "mcpName": "io.github.linhacanabica/mcp-server"
+}

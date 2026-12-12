@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.linhacanabica/mcp-server",
+  "description": "Read-only public content from Linha Canabica (pt-BR): search and read cannabis catalog pages.",
+  "status": "active",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/linhacanabica/mcp-server",
+    "source": "github"
+  },
+  "website_url": "https://linhacanabica.com/mcp-cannabis-seu-corre-com-ia/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://linhacanabica.com/mcp"
+    }
+  ]
+}

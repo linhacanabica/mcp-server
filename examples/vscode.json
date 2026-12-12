@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "linha-canabica": {
+      "type": "http",
+      "url": "https://linhacanabica.com/mcp"
+    }
+  }
+}
