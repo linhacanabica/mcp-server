@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.linhacanabica/mcp-server",
-  "description": "Read-only public content from Linha Canabica (pt-BR): search and read cannabis catalog pages.",
+  "description": "Read-only Linha Canabica content (pt-BR): 7 tools to search, browse, verify and read pages.",
   "status": "active",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "repository": {
     "url": "https://github.com/linhacanabica/mcp-server",
     "source": "github"
