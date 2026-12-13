@@ -4,8 +4,9 @@
 ![Transport: Remote Streamable HTTP](https://img.shields.io/badge/transport-Remote%20Streamable%20HTTP-blue)
 ![Auth: none required](https://img.shields.io/badge/auth-No%20Auth%20Required-brightgreen)
 ![Read-only](https://img.shields.io/badge/access-read--only-lightgrey)
+![Version: 2.1.0](https://img.shields.io/badge/version-2.1.0-informational)
 
-**Official public MCP (Model Context Protocol) server for Linha Canabica: search and read the public medical-cannabis content of linhacanabica.com (articles, treatment conditions, products, strains, brands, guides) from any AI agent.**
+**Official public MCP (Model Context Protocol) server for Linha Canabica: search, browse, verify and read the public medical-cannabis content of linhacanabica.com (articles, local Brazilian guides, treatment conditions, products, strains, brands and pages) from any AI agent.**
 
 🇧🇷 [Ir para a versão em português](#-português-pt-br)
 
@@ -15,25 +16,70 @@
 https://linhacanabica.com/mcp
 ```
 
-- Transport: **Streamable HTTP** (JSON-RPC 2.0, `POST`)
+- Transport: **Streamable HTTP** (JSON-RPC 2.0, `POST` only; `OPTIONS` for CORS preflight)
 - Auth: **none required**
 - Access: **read-only**, public content only (no form submission, sign-up or purchase tools)
 - Language of the content: Portuguese (pt-BR)
-- Protocol version returned by `initialize`: `2025-03-26`
-- Server info (live): `linhacanabica-conteudo` v`1.0.0`
+- Protocol version (server card / `initialize`): `2025-06-18`
+- Supported protocol versions: `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`
+- Server info (live): `linhacanabica-conteudo` v`2.1.0`
 
-According to the [landing page](https://linhacanabica.com/mcp-cannabis-seu-corre-com-ia/) (checked 2026-12-12), the indexed content includes 1,833 pages: 577 products, 565 strains, 57 brands, 211 treatment and condition pages, 196 Cannablog articles and 153 Web Stories. Figures change as the site grows.
+### Discovery & Trust Center
+
+| Resource | URL |
+|---|---|
+| MCP endpoint | https://linhacanabica.com/mcp |
+| Server card | https://linhacanabica.com/.well-known/mcp/server-card.json |
+| AI catalog | https://linhacanabica.com/.well-known/ai-catalog.json |
+| llms.txt | https://linhacanabica.com/llms.txt |
+| Sitemap | https://linhacanabica.com/sitemap.xml |
+| Trust Center | https://linhacanabica.com/seguranca/ |
+| Privacy (technical MCP logs) | https://linhacanabica.com/politica-de-privacidade/#logs-tecnicos-mcp |
+
+### Catalog totals (live `get_site_info` / `list_sections`)
+
+**2,016 indexed pages across 9 sections** (1,836 general pages via `list_pages` + 180 Brazilian local guides via `list_brazil_guides`), plus **48 verified laws** (23 state/DF + 25 municipal).
+
+| Section slug | Name | Pages | `browse_tool` | Path prefix |
+|---|---|---:|---|---|
+| `blog` | Cannablog | 197 | `list_pages` | `/blog/` |
+| `guias-locais` | Guias «Canabidiol em [Local]» | 180 | `list_brazil_guides` | `/blog/canabidiol-em-` |
+| `tratamentos` | Tratamentos e condições | 211 | `list_pages` | `/servicos/` |
+| `produtos` | Produtos | 577 | `list_pages` | `/empresa/` |
+| `marcas` | Marcas e associações | 57 | `list_pages` | `/empresa/` |
+| `strains` | Strains | 565 | `list_pages` | `/cannabis-strains/` |
+| `guias` | Guias | 2 | `list_pages` | — |
+| `paginas` | Páginas institucionais e gerais | 74 | `list_pages` | — |
+| `web-stories` | Web Stories | 153 | `list_pages` | — |
+
+Figures change as the site grows; re-check with `get_site_info` and `list_sections`.
+
+### Hardening / fair-use limits
+
+Verified against the live endpoint:
+
+| Limit | Behavior |
+|---|---|
+| Methods | `POST` (JSON-RPC 2.0) and `OPTIONS` (CORS) only — `GET` returns **405** with `Allow: POST, OPTIONS` |
+| Body size | Max **64 KB** (`65536` bytes) → **413** |
+| Batch size | Max **8** calls per request → **400** / `-32600` |
+| Rate limit | **30 POST** requests per **10 seconds** per IP → **429** |
 
 ## Tools
 
-Verified against the live `tools/list` response. All tools are annotated `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`.
+Seven **read-only** tools with **zero overlap**, verified against the live `tools/list` and server card. All are annotated `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`. Unknown properties are rejected (`additionalProperties: false`).
 
-| Tool | Description (as returned by the server, pt-BR) | Parameters |
-|---|---|---|
-| `search_content` | Busca páginas públicas de linhacanabica.com (artigos do Cannablog, condições de tratamento, produtos, strains, marcas e guias) por palavras-chave em português. Retorna título, URL, seção e resumo. Somente leitura. | `query` (string, **required**): keywords or question, preferably in Portuguese.<br>`limit` (integer, 1–20, default 8): number of results.<br>`section` (enum, optional): `Blog`, `Tratamento`, `Produto`, `Strain`, `Marca`, `Guia`, `Página`, `Web Story`. |
-| `get_page` | Lê uma página pública de linhacanabica.com e devolve o conteúdo principal em Markdown (título, descrição, URL canônica e texto). Aceita URL completa ou caminho (ex.: /blog/). Páginas de formulário não são acessíveis. Somente leitura. | `url` (string, **required**): full linhacanabica.com URL or a path starting with `/`. |
+| # | Tool | Description | Parameters |
+|---|---|---|---|
+| 1 | `get_site_info` | Site metadata, aggregate content & Brazilian regulation counts, discovery endpoints, and MCP fair-use limits. Does not list sections or pages. | _(none)_ |
+| 2 | `list_sections` | All 9 content sections with exact page counts, path prefixes, sample URLs, and which browsing tool handles each section. | _(none)_ |
+| 3 | `list_pages` | Enumerates pages across the **8 non-regional** sections. Rejects `guias-locais` / prefixes under `/blog/canabidiol-em*` — use `list_brazil_guides`. | `section` (enum, optional): `blog`, `tratamentos`, `produtos`, `marcas`, `strains`, `guias`, `paginas`, `web-stories`.<br>`path_prefix` (string, max 200, optional).<br>`limit` (integer, 1–50, default 20).<br>`offset` (integer, ≥0, default 0). |
+| 4 | `list_brazil_guides` | Exclusively lists/filters the **180** verified Brazilian state, capital and municipal medicinal cannabis guides (`/blog/canabidiol-em-*`) and their verified laws (48: 23 state/DF + 25 municipal). | `uf` (string, 2 letters, optional).<br>`region` (enum, optional): `Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`.<br>`city` (string, max 80, optional).<br>`has_law` (boolean, optional).<br>`limit` (integer, 1–50, default 20).<br>`offset` (integer, ≥0, default 0). |
+| 5 | `search_content` | Full-text keyword search across all **2,016** indexed public pages with relevance scoring, optional section filter, and pagination. | `query` (string, max 200, **required**).<br>`section` (enum, optional): all 9 slugs including `guias-locais`.<br>`limit` (integer, 1–25, default 10).<br>`offset` (integer, ≥0, default 0). |
+| 6 | `check_url` | Lightweight existence and URL-resolution check (no full body download): validity, accessibility, index status, canonical URL, HTTP status, section, title. | `url` (string, max 500, **required**): full `https://linhacanabica.com/...` URL or site-relative path starting with `/`. |
+| 7 | `get_page` | Fetches and converts the full readable Markdown of a single public page. Form pages and non-HTML files are not accessible; output truncated at 60,000 characters. | `url` (string, max 500, **required**): full URL or path starting with `/`. |
 
-Both tools reject unknown properties (`additionalProperties: false`).
+List/search responses include pagination fields (`total`, `offset`, `limit`, `returned`, `has_more`, `next_offset`). For the next page, repeat the call with `offset=next_offset`.
 
 ## Quickstart (curl)
 
@@ -44,16 +90,16 @@ curl -sS -X POST https://linhacanabica.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Search example:
+Site info example:
 
 ```bash
 curl -sS -X POST https://linhacanabica.com/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_content","arguments":{"query":"óleo cbd ansiedade","limit":2}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_site_info","arguments":{}}}'
 ```
 
-Real response (trimmed): the `result` contains a Markdown `content` block ("# Search results for: …", numbered results with title, URL and section) and a `structuredContent` object with `query`, `total` and `results[]` (`title`, `url`, `section`, `description`, `score`). A full test script is in [`examples/curl-test.sh`](examples/curl-test.sh).
+A full test script covering `initialize`, `tools/list` and all 7 tools is in [`examples/curl-test.sh`](examples/curl-test.sh).
 
 ## Connect your AI client
 
@@ -109,6 +155,8 @@ Set `LINHA_CANABICA_MCP_URL` to override the endpoint. The package name is `@lin
 ## Related resources
 
 - Landing page: <https://linhacanabica.com/mcp-cannabis-seu-corre-com-ia/>
+- Trust Center: <https://linhacanabica.com/seguranca/>
+- Privacy (technical MCP logs): <https://linhacanabica.com/politica-de-privacidade/#logs-tecnicos-mcp>
 - Step-by-step guide: <https://linhacanabica.com/blog/como-comprar-maconha-online-pelo-chatgpt-mcp/>
 - Medical cannabis catalog: <https://linhacanabica.com/produtos-com-cannabis-maconha-medicinal/>
 - Open NLP research dataset: <https://github.com/linhacanabica/cannabis-research-nlp-dataset>
@@ -119,18 +167,28 @@ This MCP server exposes **public, informational catalog and editorial data only*
 
 ## Contributing & security
 
-Issues and pull requests for the bridge and examples are welcome. Report vulnerabilities privately; see [SECURITY.md](SECURITY.md) (includes a fair-use note). Licensed under the [MIT License](LICENSE).
+Issues and pull requests for the bridge and examples are welcome. Report vulnerabilities privately; see [SECURITY.md](SECURITY.md) (includes fair-use limits and Trust Center links). Licensed under the [MIT License](LICENSE).
 
 ---
 
 ## 🇧🇷 Português (pt-BR)
 
-**Servidor MCP (Model Context Protocol) público e oficial da Linha Canabica: pesquise e leia o conteúdo público de cannabis medicinal do linhacanabica.com (artigos, condições de tratamento, produtos, strains, marcas e guias) a partir de qualquer agente de IA.**
+**Servidor MCP (Model Context Protocol) público e oficial da Linha Canabica v2.1.0: pesquise, navegue, verifique e leia o conteúdo público de cannabis medicinal do linhacanabica.com (artigos, guias regionais brasileiros, condições de tratamento, produtos, strains, marcas e páginas) a partir de qualquer agente de IA.**
 
-- **Endpoint:** `https://linhacanabica.com/mcp` (Streamable HTTP, JSON-RPC 2.0, sem autenticação, somente leitura).
-- **Ferramentas (verificadas ao vivo):** `search_content` (busca por palavras-chave, com `limit` e filtro `section`) e `get_page` (lê uma página em Markdown a partir de uma URL ou caminho). Veja a tabela acima.
-- **Números do catálogo** (página de apresentação, conferidos em 12/12/2026): 1.833 páginas indexadas, 577 produtos, 565 strains, 57 marcas, 211 páginas de tratamento e condições, 196 artigos do Cannablog e 153 Web Stories.
-- **Como conectar:** use as configs prontas em [`examples/`](examples/) para Cursor, VS Code + Copilot, Windsurf, Gemini CLI e Claude Desktop; no ChatGPT e no Claude (web), adicione um conector personalizado com a URL do endpoint e sem autenticação. Guia passo a passo: [Como comprar maconha online pelo ChatGPT e MCP](https://linhacanabica.com/blog/como-comprar-maconha-online-pelo-chatgpt-mcp/).
+- **Endpoint:** `https://linhacanabica.com/mcp` (Streamable HTTP, JSON-RPC 2.0, apenas `POST`/`OPTIONS`, sem autenticação, somente leitura).
+- **Protocolo:** `2025-06-18` (suporta também `2025-11-25`, `2025-03-26`, `2024-11-05`). Servidor: `linhacanabica-conteudo` v`2.1.0`.
+- **7 ferramentas somente leitura** (sem sobreposição; anotações `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`):
+  1. `get_site_info` — metadados, totais e endpoints de descoberta
+  2. `list_sections` — as 9 seções e qual ferramenta navega cada uma
+  3. `list_pages` — 1.836 páginas das 8 seções não regionais (`section`, `path_prefix`, `limit`, `offset`); rejeita `guias-locais` / `/blog/canabidiol-em*`
+  4. `list_brazil_guides` — 180 guias regionais (`uf`, `region`, `city`, `has_law`, `limit`, `offset`); 48 leis verificadas (23 estaduais/DF + 25 municipais)
+  5. `search_content` — busca paginada em 2.016 páginas (`query`, `section`, `limit`, `offset`)
+  6. `check_url` — verificação leve de URL (`url`)
+  7. `get_page` — leitura em Markdown (`url`)
+- **Catálogo (ao vivo):** 2.016 páginas indexadas em 9 seções (1.836 gerais + 180 guias locais) e 48 leis verificadas. Veja a tabela de seções acima (`browse_tool`).
+- **Limites:** corpo máx. 64 KB (413), lote máx. 8 (400/-32600), 30 POST / 10 s por IP (429); `GET` → 405 (`Allow: POST, OPTIONS`).
+- **Descoberta:** [server card](https://linhacanabica.com/.well-known/mcp/server-card.json) · [Trust Center](https://linhacanabica.com/seguranca/) · [Privacidade (logs técnicos MCP)](https://linhacanabica.com/politica-de-privacidade/#logs-tecnicos-mcp)
+- **Como conectar:** configs em [`examples/`](examples/) para Cursor, VS Code + Copilot, Windsurf, Gemini CLI e Claude Desktop; no ChatGPT e no Claude (web), conector personalizado com a URL do endpoint e sem autenticação. Guia: [Como comprar maconha online pelo ChatGPT e MCP](https://linhacanabica.com/blog/como-comprar-maconha-online-pelo-chatgpt-mcp/).
 - **Catálogo de cannabis medicinal:** <https://linhacanabica.com/produtos-com-cannabis-maconha-medicinal/>
 
 ### Aviso regulatório e médico

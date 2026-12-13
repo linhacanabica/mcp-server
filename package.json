@@ -1,7 +1,7 @@
 {
   "name": "@linhacanabica/mcp-server",
-  "version": "1.0.0",
-  "description": "stdio bridge and client configs for the public Linha Canabica MCP server (Streamable HTTP, read-only).",
+  "version": "2.1.0",
+  "description": "stdio bridge and client configs for the public Linha Canabica MCP server v2.1.0 (7 read-only tools, Streamable HTTP).",
   "license": "MIT",
   "type": "module",
   "bin": {
